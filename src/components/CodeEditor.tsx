@@ -59,7 +59,7 @@ export default function CodeEditor({ onRunScript }: CodeEditorProps) {
             value={fileName}
             onChange={e => setFileName(e.target.value)}
             style={{
-              background: '#15171e', color: '#fff', border: '1px solid #2a2d39',
+              background: '#ffffff', color: '#0f172a', border: '1px solid #cbd5e1',
               borderRadius: '6px', padding: '0.4rem 0.8rem', fontSize: '0.85rem', width: '200px',
             }}
           />
@@ -67,14 +67,14 @@ export default function CodeEditor({ onRunScript }: CodeEditorProps) {
             value={language}
             onChange={e => handleLanguageChange(e.target.value)}
             className="model-select"
-            style={{ padding: '0.4rem', fontSize: '0.85rem' }}
+            style={{ padding: '0.4rem', fontSize: '0.85rem', background: '#ffffff', color: '#0f172a', border: '1px solid #cbd5e1' }}
           >
             {LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           {(language === 'python' || language === 'powershell') && (
-            <button className="add-task-btn" onClick={handleRun} style={{ background: '#4ade80', color: '#000' }}>
+            <button className="add-task-btn" onClick={handleRun} style={{ background: '#16a34a', color: '#fff' }}>
               ▶ Run
             </button>
           )}
@@ -84,14 +84,14 @@ export default function CodeEditor({ onRunScript }: CodeEditorProps) {
         </div>
       </div>
 
-      <div style={{ flex: 1, borderRadius: '8px', overflow: 'hidden', border: '1px solid #1f2129' }}>
+      <div style={{ flex: 1, borderRadius: '8px', overflow: 'hidden', border: '1px solid #e2e8f0', background: '#ffffff' }}>
         <Editor
           height="100%"
           language={language}
           value={code}
           onChange={(val) => setCode(val || '')}
           onMount={handleEditorMount}
-          theme="vs-dark"
+          theme="vs"
           options={{
             fontSize: 14,
             fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', monospace",

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
 import { extractInstallTarget, isNegated, resolveCatalogTarget } from './planner-core.js';
-import { InteractiveChart } from './components/InteractiveChart.js';
+// Graphs removed for lightweight developer UI
 import FloatingTerminal from './components/FloatingTerminal.js';
 import type { TerminalBounds } from './components/FloatingTerminal.js';
 import TaskHistory from './components/TaskHistory.js';
@@ -402,35 +402,7 @@ function App() {
     }
   };
   
-  // Computed chart data from real tasks
-  const taskStatusData = (() => {
-    const statuses: { key: TaskStatus; label: string }[] = [
-      { key: 'done', label: 'Done' },
-      { key: 'running', label: 'Running' },
-      { key: 'pending', label: 'Pending' },
-      { key: 'failed', label: 'Failed' },
-      { key: 'cancelled', label: 'Cancelled' },
-      { key: 'already_installed', label: 'Pre-installed' },
-    ];
-    return {
-      values: statuses.map(s => tasks.filter(t => t.status === s.key).length),
-      labels: statuses.map(s => s.label),
-    };
-  })();
-  const taskTypeData = (() => {
-    const types: { key: PlannerTask['type']; label: string }[] = [
-      { key: 'winget_install', label: 'Install' },
-      { key: 'mkdir', label: 'Mkdir' },
-      { key: 'write_file', label: 'Write File' },
-      { key: 'winget_list', label: 'List Pkgs' },
-      { key: 'run_python', label: 'Python' },
-      { key: 'list_exe_files', label: 'List EXE' },
-    ];
-    return {
-      values: types.map(tp => tasks.filter(t => t.type === tp.key).length),
-      labels: types.map(tp => tp.label),
-    };
-  })();
+
 
   useEffect(() => window.electronAPI?.onTaskUpdate(({ id, status, command }) => {
     setTasks(prev => prev.map(t => t.id === id ? { ...t, status: status as TaskStatus, ...(command ? { command } : {}) } : t));
@@ -858,29 +830,21 @@ function App() {
                 </div>
               </div>
 
-              {/* Task Activity Charts */}
-              {tasks.length > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
-                  <InteractiveChart data={taskStatusData.values} title="Tasks by Status" labels={taskStatusData.labels} />
-                  <InteractiveChart data={taskTypeData.values} title="Tasks by Type" labels={taskTypeData.labels} />
-                </div>
-              )}
 
               <div className="split-layout">
                 {/* Today's Tasks */}
                 <div className="tasks-panel">
                   <div className="panel-header">
-                    <h2>Today's Tasks</h2>
-                    <button className="add-task-btn" onClick={() => setActiveSection('tasks')}>View All Tasks</button>
+                    <h2>Recent Tasks</h2>
+                    <button className="add-task-btn" onClick={() => setActiveSection('tasks')}>View All</button>
                   </div>
                   <div className="task-list">
-                    {/* Render real tasks */}
                     {tasks.length === 0 && (
-                      <div className="task-row" style={{ color: '#8b92a5', fontStyle: 'italic' }}>
-                        <span className="task-title">No tasks yet — ask the AI to plan something!</span>
+                      <div className="task-row" style={{ color: '#64748b', fontStyle: 'italic' }}>
+                        <span className="task-title">No tasks queued. Enter a prompt or select from Catalog.</span>
                       </div>
                     )}
-                    {tasks.slice(0, 5).map(t => (
+                    {tasks.slice(0, 6).map(t => (
                       <div className="task-row" key={t.id}>
                         <input type="checkbox" checked={t.status === 'done'} onChange={() => {}} />
                         <span className="task-title">{t.label}</span>
@@ -894,26 +858,22 @@ function App() {
                 {/* AI Assistant */}
                 <div className="ai-panel">
                   <div className="panel-header ai-header">
-                    <h2>AI Assistant</h2>
+                    <h2>Command / AI</h2>
                     <select value={aiProvider} onChange={e => setAiProvider(e.target.value)} className="model-select">
                       {AI_PROVIDERS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                     </select>
                   </div>
-                  <div className="ai-greeting">
-                    <h3>Hello {userName},</h3>
-                    <p>I'm your AI assistant. How can I help you today?</p>
-                  </div>
-                  
-                  <div className="ai-chat-history" ref={boxRef} style={{minHeight: '150px'}}>
-                    {messages.slice(1, 4).map((m, i) => (
+
+                  <div className="ai-chat-history" ref={boxRef} style={{ minHeight: '180px' }}>
+                    {messages.slice(-4).map((m, i) => (
                       <div key={i} className={`ai-msg ${m.role}`}>{m.text}</div>
                     ))}
                   </div>
 
                   <div className="ai-input-wrapper">
-                    <input 
-                      type="text" 
-                      placeholder="Ask something..." 
+                    <input
+                      type="text"
+                      placeholder="Enter command or natural language prompt..."
                       value={input}
                       onChange={e => setInput(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && send()}
@@ -922,59 +882,32 @@ function App() {
                   </div>
                 </div>
               </div>
-
-              {/* Bottom Terminal / Editor Split */}
-              <div className="bottom-ide-panel">
-                <div className="terminal-side">
-                  <div className="tabs">
-                    <span className="tab active">Terminal</span>
-                  </div>
-                  <div className="terminal-content">
-                    <div className="term-line"><span className="prompt" style={{color: '#4ade80'}}>{userName}@Compilator:~$</span> </div>
-                    {logs.slice(-5).map((l, i) => <div key={i} className="term-line">{l.line}</div>)}
-                  </div>
-                </div>
-                <div className="editor-side">
-                  <div className="tabs editor-tabs">
-                    <span className="tab active">main.tsx X</span>
-                  </div>
-                  <div className="editor-content">
-                    <pre style={{margin:0}}>
-                      <code style={{color: '#a78bfa'}}>
-{`  1  import { useState } from 'react'
-  2
-  3  function App() {
-  4    return (
-  5      <div className="container">
-  6        <h1>Compilator IDE</h1>
-  7      </div>
-  8    )
-  9  }`}
-                      </code>
-                    </pre>
-                  </div>
-                </div>
-              </div>
             </>
           )}
 
           {activeSection === 'tasks' && (
             <div className="task-details-section">
-              <h2>Task Details</h2>
-              {tasks.length === 0 && <p className="empty-state" style={{color: '#8b92a5'}}>No tasks planned yet.</p>}
+              <div className="panel-header" style={{ marginBottom: '1rem' }}>
+                <h2 style={{ margin: 0 }}>Task Queue</h2>
+              </div>
+              {tasks.length === 0 && <p className="empty-state">No tasks planned yet.</p>}
               {tasks.map(t => (
-                <div key={t.id} className="task-card" style={{padding: '1rem', background: '#15171e', borderRadius: '8px', marginBottom: '1rem', border: '1px solid #1f2129'}}>
-                  <div className="task-info">
-                    <h3 style={{margin: '0 0 0.5rem 0'}}>{t.label}</h3>
-                    <p style={{margin: '0.2rem 0', color: '#8b92a5'}}><strong>Type:</strong> <code>{t.type}</code></p>
-                    <p style={{margin: '0.2rem 0', color: '#8b92a5'}}><strong>Status:</strong> {t.status}</p>
-                    {t.command && <div className="command-line" style={{marginTop: '0.5rem', background: '#0b0c10', padding: '0.5rem', borderRadius: '4px', fontSize: '0.8rem'}}>{t.command}</div>}
+                <div key={t.id} className="dev-card" style={{ marginBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
+                  <div className="task-info" style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.35rem' }}>
+                      <h3 style={{ margin: 0, fontSize: '0.95rem', color: '#0f172a' }}>{t.label}</h3>
+                      <span className={`dev-badge status-${t.status}`}>{t.status}</span>
+                    </div>
+                    <p style={{ margin: '0.2rem 0', color: '#64748b', fontSize: '0.8rem' }}>
+                      <strong>Type:</strong> <code>{t.type}</code>
+                    </p>
+                    {t.command && <div className="dev-code-line">{t.command}</div>}
                   </div>
-                  <div className="task-actions" style={{marginTop: '1rem'}}>
-                    {t.status === 'pending' && <button className="add-task-btn" onClick={() => run(t.id)}>Approve</button>}
-                    {t.status === 'running' && <button className="add-task-btn" onClick={() => cancel(t.id)}>Cancel</button>}
-                    {(t.status === 'failed' || t.status === 'cancelled') && <button className="add-task-btn" onClick={() => retry(t.id)} style={{background: '#f59e0b', color: '#000'}}>Retry</button>}
-                    {reports[t.id] && <button className="add-task-btn" onClick={() => openReport(t.id)} style={{marginLeft: '0.5rem'}}>View Report</button>}
+                  <div className="task-actions" style={{ display: 'flex', gap: '0.5rem', flexDirection: 'row', alignItems: 'center' }}>
+                    {t.status === 'pending' && <button className="dev-btn primary" onClick={() => run(t.id)}>Approve &amp; Run</button>}
+                    {t.status === 'running' && <button className="dev-btn danger" onClick={() => cancel(t.id)}>Cancel</button>}
+                    {(t.status === 'failed' || t.status === 'cancelled') && <button className="dev-btn" onClick={() => retry(t.id)}>Retry</button>}
+                    {reports[t.id] && <button className="dev-btn" onClick={() => openReport(t.id)}>Report</button>}
                   </div>
                 </div>
               ))}
@@ -983,49 +916,48 @@ function App() {
 
           {activeSection === 'catalog' && (
             <div className="software-catalog-section">
-              <div className="catalog-header" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem'}}>
+              <div className="catalog-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
                 <div>
-                  <h2 style={{margin: '0 0 0.5rem 0'}}>Software Catalog</h2>
-                  <p style={{margin: 0, color: '#8b92a5'}}>Select software to install multiple packages.</p>
+                  <h2 style={{ margin: '0 0 0.25rem 0', color: '#0f172a' }}>Software Catalog</h2>
+                  <p style={{ margin: 0, color: '#64748b', fontSize: '0.85rem' }}>Select packages to install via Winget.</p>
                 </div>
                 {selectedSoftware.length > 0 && (
-                  <button className="add-task-btn" onClick={installSelectedSoftware} style={{background: '#4f46e5', color: '#fff'}}>
+                  <button className="dev-btn primary" onClick={installSelectedSoftware}>
                     Install Selected ({selectedSoftware.length})
                   </button>
                 )}
               </div>
               <div className="catalog-content">
                 {Object.entries(getCatalogByCategory()).map(([category, items]) => (
-                  <div key={category} className="catalog-category" style={{marginBottom: '2rem'}}>
-                    <h3 style={{borderBottom: '1px solid #1f2129', paddingBottom: '0.5rem', margin: '0 0 1rem 0'}}>{category}</h3>
-                    <div className="catalog-items" style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem'}}>
+                  <div key={category} className="catalog-category" style={{ marginBottom: '1.75rem' }}>
+                    <h3 style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '0.4rem', margin: '0 0 0.75rem 0', fontSize: '0.9rem', color: '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{category}</h3>
+                    <div className="catalog-items" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '0.75rem' }}>
                       {items.map((item) => (
-                        <div 
-                          key={`${item.key}-${item.id}`} 
+                        <div
+                          key={`${item.key}-${item.id}`}
                           onClick={() => toggleSoftwareSelection(item.id)}
-                          style={{
-                            display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', 
-                            background: selectedSoftware.includes(item.id) ? '#1c1e26' : '#15171e', 
-                            border: `1px solid ${selectedSoftware.includes(item.id) ? '#818cf8' : '#1f2129'}`,
-                            borderRadius: '8px', cursor: 'pointer'
-                          }}
+                          className={`dev-card catalog-item-card ${selectedSoftware.includes(item.id) ? 'selected' : ''}`}
+                          style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', padding: '0.75rem 1rem' }}
                         >
-                          <div style={{width: '20px', height: '20px', border: '1px solid #8b92a5', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: selectedSoftware.includes(item.id) ? '#818cf8' : 'transparent', color: '#fff', fontSize: '12px'}}>
-                            {selectedSoftware.includes(item.id) ? 'Y' : ''}
-                          </div>
-                          <div style={{flex: 1}}>
-                            <div style={{fontWeight: 500, fontSize: '0.95rem'}}>{item.name}</div>
-                            <div style={{color: '#8b92a5', fontSize: '0.75rem'}}>{item.id}</div>
+                          <input
+                            type="checkbox"
+                            checked={selectedSoftware.includes(item.id)}
+                            onChange={() => {}}
+                            style={{ cursor: 'pointer' }}
+                          />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#0f172a' }}>{item.name}</div>
+                            <div style={{ color: '#64748b', fontSize: '0.75rem', fontFamily: 'monospace' }}>{item.id}</div>
                           </div>
                           <button
-                            className="add-task-btn"
-                            style={{padding: '0.4rem 0.8rem', fontSize: '0.8rem', zIndex: 2}}
+                            className="dev-btn"
+                            style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem' }}
                             onClick={(e) => {
                               e.stopPropagation();
                               send(`install ${item.name}`);
                             }}
                           >
-                            Approve
+                            Install
                           </button>
                         </div>
                       ))}
@@ -1037,29 +969,24 @@ function App() {
           )}
 
           {activeSection === 'ai_chat' && (
-            <div className="ai-chat-section" style={{height: '100%', display: 'flex', flexDirection: 'column'}}>
-              <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
-                <h2 style={{margin: 0}}>AI Assistant (Full View)</h2>
+            <div className="ai-chat-section" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                <h2 style={{ margin: 0, color: '#0f172a' }}>AI Assistant</h2>
                 <select value={aiProvider} onChange={e => setAiProvider(e.target.value)} className="model-select">
                   {AI_PROVIDERS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                 </select>
               </div>
-              <div className="chat-box" ref={boxRef} style={{flex: 1, overflowY: 'auto', background: '#111217', padding: '1.5rem', borderRadius: '12px', border: '1px solid #1f2129', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem'}}>
+              <div className="chat-box" ref={boxRef} style={{ flex: 1, overflowY: 'auto', background: '#f8fafc', padding: '1.25rem', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {messages.map((m, i) => (
-                  <div key={i} className={`ai-msg ${m.role}`} style={{
-                    alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
-                    background: m.role === 'user' ? '#4f46e5' : '#15171e',
-                    padding: '1rem', borderRadius: '8px', border: m.role === 'ai' ? '1px solid #1f2129' : 'none',
-                    maxWidth: '80%'
-                  }}>
+                  <div key={i} className={`ai-msg ${m.role}`}>
                     {m.text}
                   </div>
                 ))}
               </div>
               <div className="ai-input-wrapper">
-                <input 
-                  type="text" 
-                  placeholder="Ask something..." 
+                <input
+                  type="text"
+                  placeholder="Ask something or issue a command..."
                   value={input}
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && send()}
@@ -1070,46 +997,46 @@ function App() {
           )}
 
           {activeSection === 'settings' && (
-            <div className="settings-section" style={{ padding: '2rem', background: '#111217', borderRadius: '12px', border: '1px solid #1f2129' }}>
-              <h2>Settings</h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '1.5rem', maxWidth: '500px' }}>
+            <div className="dev-card" style={{ padding: '1.5rem', maxWidth: '560px' }}>
+              <h2 style={{ margin: '0 0 1rem 0', color: '#0f172a' }}>Settings</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#8b92a5' }}>AI Provider</label>
-                  <select 
-                    value={aiProvider} 
+                  <label style={{ display: 'block', marginBottom: '0.4rem', color: '#475569', fontSize: '0.85rem', fontWeight: 500 }}>AI Provider</label>
+                  <select
+                    value={aiProvider}
                     onChange={e => setAiProvider(e.target.value)}
                     className="model-select"
-                    style={{width: '100%', padding: '0.8rem'}}
+                    style={{ width: '100%', padding: '0.6rem 0.8rem' }}
                   >
                     {AI_PROVIDERS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#8b92a5' }}>Model ID</label>
-                  <input 
-                    type="text" 
-                    value={aiModel} 
+                  <label style={{ display: 'block', marginBottom: '0.4rem', color: '#475569', fontSize: '0.85rem', fontWeight: 500 }}>Model ID</label>
+                  <input
+                    type="text"
+                    value={aiModel}
                     onChange={e => setAiModel(e.target.value)}
-                    placeholder="Leave blank for default" 
-                    style={{ width: '100%', padding: '0.8rem', borderRadius: '8px', background: '#15171e', color: '#fff', border: '1px solid #2a2d39' }}
+                    placeholder="Leave blank for default"
+                    className="dev-input"
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#8b92a5' }}>API Key</label>
-                  <input 
-                    type="password" 
-                    value={apiKey} 
+                  <label style={{ display: 'block', marginBottom: '0.4rem', color: '#475569', fontSize: '0.85rem', fontWeight: 500 }}>API Key</label>
+                  <input
+                    type="password"
+                    value={apiKey}
                     onChange={e => setApiKey(e.target.value)}
-                    placeholder="sk-..." 
-                    style={{ width: '100%', padding: '0.8rem', borderRadius: '8px', background: '#15171e', color: '#fff', border: '1px solid #2a2d39' }}
+                    placeholder="gsk_... or sk-..."
+                    className="dev-input"
                   />
                 </div>
-                <button 
-                  onClick={saveSettings} 
-                  className="add-task-btn"
+                <button
+                  onClick={saveSettings}
+                  className="dev-btn primary"
                   style={{ alignSelf: 'flex-start' }}
                 >
-                  {configSaved ? 'Saved!' : 'Save Settings'}
+                  {configSaved ? 'Saved' : 'Save Settings'}
                 </button>
               </div>
             </div>

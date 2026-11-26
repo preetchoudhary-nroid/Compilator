@@ -1,64 +1,29 @@
 :root {
-  font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: dark;
-  color: #ffffff;
-  background-color: #000000;
-
-  --bg: #000000;
-  --card: #111111;
-  --accent: #ffffff;
-  --accent-glow: rgba(255, 255, 255, 0.2);
-  --text: #ffffff;
-  --text-dim: #888888;
-  --done: #ffffff;
-  --running: #cccccc;
-  --cancelled: #666666;
-  --border-color: #333333;
-  --danger: #ffffff;
+  color-scheme: light;
+  color: #0f172a;
+  background-color: #ffffff;
 }
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
-  background-color: #0a0a0f;
+  background-color: #ffffff;
+  color: #0f172a;
 }
 
-h1, h2, h3 {
-  color: #e8e8f0;
-}
-
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1c1c28;
-  color: #e8e8f0;
-  cursor: pointer;
-  transition: border-color 0.25s, background-color 0.25s;
-}
-button:hover {
-  background-color: #26263a;
-  border-color: var(--accent);
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+h1, h2, h3, h4 {
+  color: #0f172a;
 }
 
 #root {
   width: 100%;
   height: 100vh;
-  margin: 0 auto;
-  text-align: center;
+  margin: 0;
   display: flex;
   flex-direction: column;
 }

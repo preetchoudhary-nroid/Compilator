@@ -54,31 +54,31 @@ export default function TerminalPanel({ logs }: TerminalPanelProps) {
       <div
         ref={termRef}
         style={{
-          flex: 1, background: '#0b0c10', borderRadius: '8px', border: '1px solid #1f2129',
+          flex: 1, background: '#0f172a', borderRadius: '8px', border: '1px solid #e2e8f0',
           padding: '1rem', fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', monospace",
-          fontSize: '0.85rem', color: '#e2e8f0', overflowY: 'auto', lineHeight: 1.6,
+          fontSize: '0.85rem', color: '#f8fafc', overflowY: 'auto', lineHeight: 1.6,
         }}
       >
         {/* Static lines */}
         {localLines.map((line, i) => (
-          <div key={`local-${i}`} style={{ whiteSpace: 'pre-wrap' }}>{line}</div>
+          <div key={`local-${i}`} style={{ whiteSpace: 'pre-wrap', color: '#94a3b8' }}>{line}</div>
         ))}
         {/* Live task logs */}
         {logs.map((l, i) => (
-          <div key={`log-${i}`} style={{ whiteSpace: 'pre-wrap', color: '#a5b4fc' }}>
+          <div key={`log-${i}`} style={{ whiteSpace: 'pre-wrap', color: '#38bdf8' }}>
             {l.line}
           </div>
         ))}
         {/* Input line */}
         <div style={{ display: 'flex', alignItems: 'center', marginTop: '0.5rem' }}>
-          <span style={{ color: '#4ade80', marginRight: '0.5rem' }}>Preet@Compilator:~$</span>
+          <span style={{ color: '#22c55e', marginRight: '0.5rem', fontWeight: 600 }}>Preet@Compilator:~$</span>
           <input
             type="text"
             value={commandInput}
             onChange={e => setCommandInput(e.target.value)}
             onKeyDown={handleCommand}
             style={{
-              flex: 1, background: 'transparent', color: '#e2e8f0', border: 'none',
+              flex: 1, background: 'transparent', color: '#f8fafc', border: 'none',
               outline: 'none', fontFamily: 'inherit', fontSize: 'inherit',
             }}
             autoFocus

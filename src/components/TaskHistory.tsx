@@ -153,21 +153,21 @@ export default function TaskHistory({ onOpenReport }: TaskHistoryProps) {
       {/* Stats Summary Cards */}
       {stats && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '1.5rem' }}>
-          <div style={{ background: '#15171e', padding: '1rem', borderRadius: '8px', border: '1px solid #1f2129', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.5rem', fontWeight: 600 }}>{stats.todayTasks}</div>
-            <div style={{ color: '#8b92a5', fontSize: '0.8rem' }}>Today</div>
+          <div style={{ background: '#ffffff', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 600, color: '#0f172a' }}>{stats.todayTasks}</div>
+            <div style={{ color: '#64748b', fontSize: '0.8rem' }}>Today</div>
           </div>
-          <div style={{ background: '#15171e', padding: '1rem', borderRadius: '8px', border: '1px solid #1f2129', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.5rem', fontWeight: 600, color: '#4ade80' }}>{stats.completed}</div>
-            <div style={{ color: '#8b92a5', fontSize: '0.8rem' }}>Completed</div>
+          <div style={{ background: '#ffffff', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 600, color: '#16a34a' }}>{stats.completed}</div>
+            <div style={{ color: '#64748b', fontSize: '0.8rem' }}>Completed</div>
           </div>
-          <div style={{ background: '#15171e', padding: '1rem', borderRadius: '8px', border: '1px solid #1f2129', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.5rem', fontWeight: 600, color: '#f87171' }}>{stats.failed}</div>
-            <div style={{ color: '#8b92a5', fontSize: '0.8rem' }}>Failed</div>
+          <div style={{ background: '#ffffff', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 600, color: '#dc2626' }}>{stats.failed}</div>
+            <div style={{ color: '#64748b', fontSize: '0.8rem' }}>Failed</div>
           </div>
-          <div style={{ background: '#15171e', padding: '1rem', borderRadius: '8px', border: '1px solid #1f2129', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.5rem', fontWeight: 600, color: '#fbbf24' }}>{stats.cancelled}</div>
-            <div style={{ color: '#8b92a5', fontSize: '0.8rem' }}>Cancelled</div>
+          <div style={{ background: '#ffffff', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 600, color: '#d97706' }}>{stats.cancelled}</div>
+            <div style={{ color: '#64748b', fontSize: '0.8rem' }}>Cancelled</div>
           </div>
         </div>
       )}
@@ -181,14 +181,14 @@ export default function TaskHistory({ onOpenReport }: TaskHistoryProps) {
           onChange={e => setFilter(f => ({ ...f, search: e.target.value }))}
           style={{
             flex: 1, minWidth: '200px', padding: '0.6rem 1rem', borderRadius: '8px',
-            background: '#15171e', color: '#fff', border: '1px solid #2a2d39', fontSize: '0.85rem',
+            background: '#ffffff', color: '#0f172a', border: '1px solid #cbd5e1', fontSize: '0.85rem',
           }}
         />
         <select
           value={filter.type}
           onChange={e => setFilter(f => ({ ...f, type: e.target.value }))}
           className="model-select"
-          style={{ padding: '0.6rem', fontSize: '0.85rem' }}
+          style={{ padding: '0.6rem', fontSize: '0.85rem', background: '#ffffff', color: '#0f172a', border: '1px solid #cbd5e1' }}
         >
           <option value="">All Types</option>
           <option value="winget_install">Install</option>
@@ -202,7 +202,7 @@ export default function TaskHistory({ onOpenReport }: TaskHistoryProps) {
           value={filter.status}
           onChange={e => setFilter(f => ({ ...f, status: e.target.value }))}
           className="model-select"
-          style={{ padding: '0.6rem', fontSize: '0.85rem' }}
+          style={{ padding: '0.6rem', fontSize: '0.85rem', background: '#ffffff', color: '#0f172a', border: '1px solid #cbd5e1' }}
         >
           <option value="">All Statuses</option>
           <option value="done">Completed</option>
@@ -227,23 +227,23 @@ export default function TaskHistory({ onOpenReport }: TaskHistoryProps) {
             <div
               key={`${t.id}-${t.startedAt}`}
               style={{
-                background: '#15171e', padding: '1rem', borderRadius: '8px',
-                border: '1px solid #1f2129', display: 'flex', alignItems: 'center', gap: '1rem',
+                background: '#ffffff', padding: '1rem', borderRadius: '8px',
+                border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '1rem',
               }}
             >
               {/* Status indicator */}
               <div style={{
                 width: '8px', height: '8px', borderRadius: '50%',
-                background: STATUS_COLORS[t.status] || '#8b92a5',
+                background: STATUS_COLORS[t.status] || '#64748b',
                 flexShrink: 0,
               }} />
 
               {/* Task info */}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 500, fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {t.label}
                 </div>
-                <div style={{ display: 'flex', gap: '1rem', color: '#8b92a5', fontSize: '0.75rem', marginTop: '0.25rem' }}>
+                <div style={{ display: 'flex', gap: '1rem', color: '#64748b', fontSize: '0.75rem', marginTop: '0.25rem' }}>
                   <span>{TYPE_LABELS[t.type] || t.type}</span>
                   <span>{formatDate(t.startedAt)}</span>
                   <span>{formatDuration(t.durationSeconds)}</span>
@@ -255,9 +255,10 @@ export default function TaskHistory({ onOpenReport }: TaskHistoryProps) {
 
               {/* Status badge */}
               <span style={{
-                padding: '0.25rem 0.6rem', borderRadius: '12px', fontSize: '0.7rem', fontWeight: 500,
-                background: `${STATUS_COLORS[t.status] || '#8b92a5'}22`,
-                color: STATUS_COLORS[t.status] || '#8b92a5',
+                padding: '0.25rem 0.6rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600,
+                border: `1px solid ${STATUS_COLORS[t.status] || '#cbd5e1'}`,
+                background: '#f8fafc',
+                color: STATUS_COLORS[t.status] || '#475569',
                 flexShrink: 0,
               }}>
                 {t.status === 'done' ? 'Completed' : t.status === 'already_installed' ? 'Pre-installed' :
@@ -269,7 +270,7 @@ export default function TaskHistory({ onOpenReport }: TaskHistoryProps) {
                 <button
                   className="add-task-btn"
                   onClick={() => onOpenReport(t.reportPath!)}
-                  style={{ padding: '0.3rem 0.6rem', fontSize: '0.7rem', flexShrink: 0 }}
+                  style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem', flexShrink: 0 }}
                 >
                   Report
                 </button>
