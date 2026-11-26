@@ -12,14 +12,14 @@ try {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith('#')) continue;
       const eq = trimmed.indexOf('=');
-      if (eq !== -1) {3
+      if (eq !== -1) {
         const key = trimmed.slice(0, eq).trim();
         const val = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
         if (!process.env[key]) process.env[key] = val;
       }
     }
   }
-} catch (_) {}
+} catch {}
 
 const { createAssistant } = require('./ai/index.cjs');
 const store = require('./store.cjs');
@@ -164,10 +164,102 @@ async function writeTaskReport(run) {
 // stdout/stderr, timing and failure details without changing the task format.
 const activeTaskRuns = new Map();
 
-// Currently-spawned winget child processes keyed by task id. A proc is added
+// Currently-spawned child processes keyed by task id. A proc is added
 // on spawn and removed again on close/error (or when cancel kills it) so a
 // running task can be stopped on demand via the task:cancel IPC handler.
 const runningProcesses = new Map();
+
+// ---------------------------------------------------------------------------
+// PROCESS TREE MANAGEMENT & LOCK AVOIDANCE
+// ---------------------------------------------------------------------------
+// On Windows, proc.kill() only terminates the root parent process, leaving
+// nested child installers (msiexec, GoogleUpdate, child scripts) running and
+// locking files (0x80070020). taskkill /F /T terminates the full process tree.
+function killProcessTree(pid) {
+  if (!pid) return;
+  if (process.platform === 'win32') {
+    try {
+      spawn('taskkill', ['/F', '/T', '/PID', String(pid)], {
+        windowsHide: true,
+        stdio: 'ignore',
+      });
+    } catch {}
+  } else {
+    try {
+      process.kill(-pid, 'SIGKILL');
+    } catch {
+      try { process.kill(pid, 'SIGKILL'); } catch {}
+    }
+  }
+}
+
+// Terminate all registered running process trees on app exit or signal
+function cleanupAllProcesses() {
+  for (const [, proc] of runningProcesses.entries()) {
+    try {
+      if (proc && proc.pid) {
+        killProcessTree(proc.pid);
+      }
+    } catch {}
+  }
+  runningProcesses.clear();
+}
+
+app.on('before-quit', cleanupAllProcesses);
+process.on('SIGINT', () => { cleanupAllProcesses(); process.exit(0); });
+process.on('SIGTERM', () => { cleanupAllProcesses(); process.exit(0); });
+
+// ---------------------------------------------------------------------------
+// SEQUENTIAL INSTALLER MUTEX QUEUE
+// ---------------------------------------------------------------------------
+// Windows Installer (msiexec) allows only one active installation at a time.
+// Running concurrent winget tasks results in error 1618 (ERROR_INSTALL_ALREADY_RUNNING).
+// withInstallerLock ensures installer tasks execute strictly one-after-another.
+let installerLock = Promise.resolve();
+
+function withInstallerLock(asyncFn) {
+  const next = installerLock.then(() => {
+    return new Promise((resolve) => {
+      let released = false;
+      const release = () => {
+        if (!released) {
+          released = true;
+          resolve();
+        }
+      };
+      try {
+        asyncFn(release);
+      } catch {
+        release();
+      }
+    });
+  });
+  installerLock = next.catch(() => {});
+  return next;
+}
+
+// Pre-flight cleanup of stale Winget download cache to avoid 0x80070020 file sharing locks
+function cleanStaleInstallerCache(packageId) {
+  try {
+    const tempDir = process.env.LOCALAPPDATA
+      ? path.join(process.env.LOCALAPPDATA, 'Temp', 'WinGet')
+      : null;
+    if (tempDir && fs.existsSync(tempDir)) {
+      const prefix = (packageId || '').split('.')[0];
+      if (prefix && prefix.length >= 2) {
+        const entries = fs.readdirSync(tempDir);
+        for (const entry of entries) {
+          if (entry.toLowerCase().startsWith(prefix.toLowerCase())) {
+            const fullPath = path.join(tempDir, entry);
+            try {
+              fs.rmSync(fullPath, { recursive: true, force: true });
+            } catch {}
+          }
+        }
+      }
+    }
+  } catch {}
+}
 
 // Send a renderer event without throwing when the window is gone. Long-running
 // winget installs can outlive the window, so every renderer send is guarded.
@@ -911,7 +1003,8 @@ async function getInstalledPackages() {
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => {
-      proc.kill();
+      if (proc && proc.pid) killProcessTree(proc.pid);
+      else proc.kill();
       resolve([]);
     }, 30000);
 
@@ -939,12 +1032,18 @@ async function getInstalledPackages() {
 // ---------------------------------------------------------------------------
 // EXECUTION ENGINE — spawn-based; emits task:update / task:log live events.
 // ---------------------------------------------------------------------------
-function streamWinget(task, wc, args, command, logPrefix) {
+function streamWinget(task, wc, args, command, logPrefix, onFinished) {
   const run = startTaskRun(task, wc, command);
   const proc = spawn('winget', args);
 
   // Track the process so it can be cancelled on demand.
   runningProcesses.set(task.id, proc);
+
+  const doneCallback = () => {
+    if (typeof onFinished === 'function') {
+      try { onFinished(); } catch {}
+    }
+  };
 
   proc.stdout.on('data', (data) => {
     run.stdout.push(data.toString());
@@ -958,6 +1057,7 @@ function streamWinget(task, wc, args, command, logPrefix) {
     // If the task was cancelled, treat the error as expected (SIGTERM etc.)
     // and report 'cancelled' instead of 'failed'.
     runningProcesses.delete(task.id);
+    doneCallback();
     if (run.cancelled) {
       run.error = err;
       safeSend(wc, 'task:log', { id: task.id, line: `\n[cancelled] ${err.message}\n` });
@@ -972,6 +1072,7 @@ function streamWinget(task, wc, args, command, logPrefix) {
   });
   proc.on('close', (code) => {
     runningProcesses.delete(task.id);
+    doneCallback();
     // If the task was cancelled, report 'cancelled' regardless of exit code.
     if (run.cancelled) {
       safeSend(wc, 'task:log', { id: task.id, line: logPrefix ? `${logPrefix} exit code ${code} (cancelled)\n` : '' });
@@ -995,7 +1096,14 @@ const TASK_RUNNERS = {
       id = 'Google.Chrome.EXE';
     }
     const args = ['install', '--id', id, '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements'];
-    streamWinget(task, wc, args, `winget ${args.join(' ')}`, '[winget]');
+    const command = `winget ${args.join(' ')}`;
+
+    // Sequential mutex lock: ensures only one installation runs at a time
+    withInstallerLock((releaseLock) => {
+      // Pre-flight cleanup of stale temp files for this package to prevent sharing violations
+      cleanStaleInstallerCache(id);
+      streamWinget(task, wc, args, command, '[winget]', releaseLock);
+    });
   },
   'winget_list': (task, wc) => {
     streamWinget(task, wc, ['list', '--accept-source-agreements'], 'winget list --accept-source-agreements', '[winget]');
@@ -1297,8 +1405,12 @@ ipcMain.handle('task:cancel', async (event, { taskId }) => {
   // Mark the run as cancelled so the error/close handlers emit 'cancelled'.
   const run = activeTaskRuns.get(taskId);
   if (run) run.cancelled = true;
-  // Send SIGTERM to the child process (and its children on Windows).
-  proc.kill('SIGTERM');
+  // Terminate the entire process tree on Windows/POSIX
+  if (proc.pid) {
+    killProcessTree(proc.pid);
+  } else {
+    try { proc.kill('SIGTERM'); } catch {}
+  }
   return { success: true, taskId, cancelled: true };
 });
 
@@ -1537,5 +1649,8 @@ module.exports._internal = {
   sanitizePath,
   extractInstallTarget,
   isNegated,
+  killProcessTree,
+  withInstallerLock,
+  cleanStaleInstallerCache,
 };
 
